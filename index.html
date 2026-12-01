@@ -164,7 +164,7 @@
 <body class="min-h-screen flex justify-center items-start font-serifEn text-burgundy antialiased selection:bg-gold/25">
 
   <!-- Background Audio Element (Points to ./wedding-music.mp3 in same folder) -->
-  <audio id="bgMusic" src="./wedding-music.mp3" loop preload="auto"></audio>
+  <audio id="bgMusic" src="./wedding-music.mp3" loop preload="none"></audio>
 
   <!-- Main Mobile-First Container (max-w-460px centered on desktop) -->
   <div id="appShell" class="relative w-full max-w-[460px] min-h-screen linen-paper shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-x-hidden">
@@ -986,14 +986,30 @@
     let isMusicPlaying = false;
     let usingFallbackMelody = false;
     let melodyInterval = null;
+    let melodyTimeout = null;
+    let musicActionToken = 0;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
 
     function playWarmBellNote(freq, duration = 2.0, volume = 0.05) {
-      if (!audioCtx) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
       try {
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const overtone = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
 
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now);
@@ -1001,7 +1017,7 @@
         overtone.type = 'triangle';
         overtone.frequency.setValueAtTime(freq * 2, now);
 
-        const overtoneGain = audioCtx.createGain();
+        const overtoneGain = ctx.createGain();
         overtoneGain.gain.setValueAtTime(0.15, now);
 
         gain.gain.setValueAtTime(0.0001, now);
@@ -1011,7 +1027,7 @@
         osc.connect(gain);
         overtone.connect(overtoneGain);
         overtoneGain.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
 
         osc.start(now);
         overtone.start(now);
@@ -1022,19 +1038,30 @@
       }
     }
 
-    function startFallbackMelody() {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) {
-          audioCtx = new AudioContextClass();
-        }
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+    function stopFallbackMelody() {
+      usingFallbackMelody = false;
       if (melodyInterval) {
         clearInterval(melodyInterval);
         melodyInterval = null;
+      }
+      if (melodyTimeout) {
+        clearTimeout(melodyTimeout);
+        melodyTimeout = null;
+      }
+    }
+
+    function startFallbackMelody(token) {
+      if (token !== undefined && token !== musicActionToken) return;
+      stopFallbackMelody();
+      if (bgMusic && !bgMusic.paused) {
+        bgMusic.pause();
+      }
+
+      const ctx = ensureAudioContext();
+      if (!ctx) {
+        isMusicPlaying = false;
+        updateMusicUI(false);
+        return;
       }
 
       usingFallbackMelody = true;
@@ -1048,40 +1075,69 @@
       step++;
 
       melodyInterval = setInterval(() => {
-        if (!isMusicPlaying || !usingFallbackMelody) return;
+        if (!isMusicPlaying || !usingFallbackMelody) {
+          stopFallbackMelody();
+          return;
+        }
         playWarmBellNote(notes[step % notes.length], 2.2, 0.045);
         step++;
       }, 1150);
     }
 
-    function stopFallbackMelody() {
-      usingFallbackMelody = false;
-      if (melodyInterval) {
-        clearInterval(melodyInterval);
-        melodyInterval = null;
-      }
-    }
-
     async function startWeddingMusic() {
+      const token = ++musicActionToken;
       stopFallbackMelody();
+
+      // Prepare AudioContext during user gesture so fallback can play immediately if needed
+      ensureAudioContext();
+
       if (bgMusic) {
+        // If the browser already knows ./wedding-music.mp3 is missing/errored, go straight to fallback
+        if (bgMusic.error || bgMusic.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+          startFallbackMelody(token);
+          return;
+        }
+
         try {
+          if (bgMusic.readyState === 0) {
+            bgMusic.load();
+          }
           await bgMusic.play();
+          if (token !== musicActionToken) {
+            bgMusic.pause();
+            return;
+          }
+          usingFallbackMelody = false;
           isMusicPlaying = true;
           updateMusicUI(true);
+
+          // If MP3 never actually advances (e.g. missing file in sandbox), fall back after a short grace window
+          melodyTimeout = setTimeout(() => {
+            if (token === musicActionToken && isMusicPlaying && !usingFallbackMelody && bgMusic.currentTime === 0 && bgMusic.readyState < 2) {
+              startFallbackMelody(token);
+            }
+          }, 1200);
           return;
         } catch (_) {
-          // If ./wedding-music.mp3 is not present or failed to load, use fallback melody
+          if (token !== musicActionToken) return;
+          startFallbackMelody(token);
+          return;
         }
       }
-      startFallbackMelody();
+
+      startFallbackMelody(token);
     }
 
     function stopWeddingMusic() {
+      musicActionToken++;
       isMusicPlaying = false;
       stopFallbackMelody();
       if (bgMusic) {
-        bgMusic.pause();
+        try {
+          bgMusic.pause();
+        } catch (_) {
+          // Ignore pause errors
+        }
       }
       updateMusicUI(false);
     }
@@ -1089,6 +1145,10 @@
     function updateMusicUI(playing) {
       const iconOn = document.getElementById('musicIconOn');
       const iconOff = document.getElementById('musicIconOff');
+      const toggleBtn = document.getElementById('musicToggleBtn');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      }
       if (!iconOn || !iconOff) return;
       if (playing) {
         iconOn.classList.remove('hidden');
@@ -1104,20 +1164,19 @@
     }
 
     if (bgMusic) {
-      bgMusic.addEventListener('play', () => {
+      bgMusic.addEventListener('playing', () => {
+        if (!isMusicPlaying) return;
         stopFallbackMelody();
-        isMusicPlaying = true;
         updateMusicUI(true);
       });
       bgMusic.addEventListener('pause', () => {
-        if (!usingFallbackMelody) {
-          isMusicPlaying = false;
+        if (!usingFallbackMelody && !isMusicPlaying) {
           updateMusicUI(false);
         }
       });
       bgMusic.addEventListener('error', () => {
         if (isMusicPlaying && !usingFallbackMelody) {
-          startFallbackMelody();
+          startFallbackMelody(musicActionToken);
         }
       });
     }
