@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>Paidimukkala's Wedding Invitation — Ruthvija &amp; Krishna Prasad</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Cormorant Garamond, Great Vibes, UnifrakturMaguntia & Noto Serif Telugu -->
@@ -158,6 +159,107 @@
     ::-webkit-scrollbar-thumb {
       background: #C49A2C;
       border-radius: 9999px;
+    }
+
+    /* Dark Mode Theme: Deep Velvet Maroon & Champagne Gold */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --burgundy: #F6E6C8;
+        --gold: #DFBE6B;
+        --ivory: #240D11;
+      }
+
+      body {
+        background-color: #120507;
+        background-image: radial-gradient(circle at center, #280D11 0%, #0C0304 100%);
+      }
+
+      .linen-paper {
+        background-color: #1E0B0E;
+        background-image:
+          radial-gradient(rgba(223, 190, 107, 0.08) 1px, transparent 0),
+          radial-gradient(rgba(246, 230, 200, 0.035) 1px, transparent 0),
+          linear-gradient(180deg, #250E12 0%, #19090C 52%, #1E0B0E 100%);
+        color: #F6E6C8;
+      }
+
+      .cover-pearl-paper {
+        background-color: #240E12;
+        background-image:
+          radial-gradient(circle at 50% 48%, rgba(62, 20, 27, 0.72) 0%, rgba(22, 7, 10, 0.92) 100%),
+          linear-gradient(180deg, #2A1015 0%, #1B090C 50%, #240E12 100%);
+      }
+
+      #appShell {
+        box-shadow: 0 22px 64px rgba(0, 0, 0, 0.85);
+      }
+
+      header.sticky {
+        background-color: rgba(26, 9, 13, 0.92);
+        border-color: rgba(223, 190, 107, 0.28);
+      }
+
+      .text-burgundy,
+      .text-burgundyDark,
+      .text-burgundy\/90,
+      .text-burgundy\/85,
+      .text-burgundy\/80,
+      .text-burgundy\/75,
+      .text-burgundy\/70 {
+        color: #F6E6C8;
+      }
+
+      .text-goldDark {
+        color: #E5C168;
+      }
+
+      .bg-ivory,
+      .bg-ivory\/85,
+      .bg-ivory\/90,
+      .bg-ivory\/95 {
+        background-color: #2B1116;
+      }
+
+      .bg-parchment,
+      .bg-parchment\/60,
+      .bg-parchment\/75,
+      .bg-parchment\/80,
+      .bg-parchment\/90 {
+        background-color: #210C10;
+      }
+
+      .bg-burgundy {
+        background-color: #D9B14E;
+        color: #1A080B;
+      }
+
+      .hover\:bg-burgundyDark:hover {
+        background-color: #ECC96E;
+      }
+
+      #langEnBtn.bg-burgundy,
+      #langTeBtn.bg-burgundy {
+        background-color: #D9B14E;
+        color: #1A080B;
+      }
+
+      .border-gold,
+      .border-gold\/45,
+      .border-gold\/40,
+      .border-gold\/35,
+      .border-gold\/30,
+      .border-gold\/25,
+      .border-gold\/20 {
+        border-color: rgba(223, 190, 107, 0.34);
+      }
+
+      ::-webkit-scrollbar-track {
+        background: #1A080B;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: #B58822;
+      }
     }
   </style>
 </head>
@@ -1659,3 +1761,4 @@
   </script>
 </body>
 </html>
+```[cite: 8]
