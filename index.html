@@ -1189,6 +1189,31 @@
       }
     });
 
+    // Pause audio & stop Web Audio fallback when page is hidden, backgrounded, frozen, or closed
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isMusicPlaying) {
+        stopWeddingMusic();
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (isMusicPlaying) {
+        stopWeddingMusic();
+      }
+    });
+
+    document.addEventListener('freeze', () => {
+      if (isMusicPlaying) {
+        stopWeddingMusic();
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (isMusicPlaying) {
+        stopWeddingMusic();
+      }
+    });
+
 
     // -----------------------------------------------------------------------
     // 2. BILINGUAL CONTENT SWITCHER (ENGLISH / తెలుగు)
